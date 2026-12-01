@@ -111,3 +111,20 @@ Page	What you see	Why, with the strategy of the page
 #### In Lab 4, `/movies-client` needed `NEXT_PUBLIC_MOVIES_API_URL`, and the API had to allow its origin (CORS). Why not any more? And what does `curl -i -X POST http://localhost:3000/api/movies` answer, and why?
 
    * `/movies-client` now calls `/api/movies` using a relative URL, so the request goes to the same origin as the page. No public API URL or CORS configuration is needed. A POST request returns `405 Method Not Allowed` because the Route Handler only exports a `GET` method.
+
+
+#### Lab 5, part 2 ####
+
+#### The form of /movies/2 only sends a rating from 1 to 5. Why does the API still validate the rating? Give a command that sends a rating of 7 without the form.
+
+* The form runs in the browser, and anyone can bypass it with curl, Postman or a modified request. The server must never trust the client, so it validates every body itself. Example:
+  `curl -i -X POST -H "Content-Type: application/json" -d '{"author":"Sam","rating":7,"text":"Great dream heist."}' http://localhost:3000/api/movies/2/reviews`
+  It answers 422 with an error on `rating`.
+
+#### /movies/2 is static. What happens to a new review without revalidatePath, and what does router.refresh() do, and not do?
+
+* Without `revalidatePath`, the review is saved in `data/reviews.json`, but the page is still the HTML generated at build time (`x-nextjs-cache: HIT`), so the review does not appear until the next build. `router.refresh()` asks the server for the current page again and updates the Server Components without losing client state. It does not regenerate a cached static page by itself: that is the job of `revalidatePath`, called in the handler before the refresh.
+
+#### In session 9, Prisma replaces data/*.json. Which files of Movie Night change, and which do not?
+
+* Only `lib/movies.ts` changes, because it is the only file that reads and writes the JSON files (and `data/` is replaced by the database). The Route Handlers, `lib/validate.ts`, `lib/http.ts`, the pages and the Client Components do not change, because they only call the functions of `lib/movies.ts`.
